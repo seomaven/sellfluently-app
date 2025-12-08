@@ -1,0 +1,46 @@
+### 1. Create a Workflow (The Blueprint)
+POST http://localhost:4001/api/mvp/workflows
+Content-Type: application/json
+
+{
+  "name": "Meeting Notes Automator",
+  "steps": [
+    {
+      "id": "step_1",
+      "type": "ai_call",
+      "name": "Summarize Notes",
+      "config": { "prompt": "Summarize these notes into a clean list." }
+    },
+    {
+      "id": "step_2",
+      "type": "human_review",
+      "name": "Manager Approval",
+      "config": {}
+    },
+    {
+      "id": "step_3",
+      "type": "integration_action",
+      "name": "Email Team",
+      "config": { "recipient": "boss@company.com" }
+    }
+  ]
+}
+
+### 2. Start the Workflow (The Execution)
+# ACTION: Copy the "id" from the response above and paste it below where it says <WORKFLOW_ID>
+POST http://localhost:4001/api/mvp/executions
+Content-Type: application/json
+
+{
+  "workflowId": "6935d5114b7d9cfa4040d8c1",
+  "initialInput": "Dave said the server is down. Sarah needs 500 dollars for ads."
+}
+
+### 3. Check Status (Did it pause?)
+# ACTION: Copy the "executionId" from Step 2 response and paste it below
+GET http://localhost:4001/api/mvp/executions/6935d6324b7d9cfa4040d8c6
+
+
+### 4. Approve the Review (Resume)
+# ACTION: Use the same <EXECUTION_ID> from Step 2
+POST http://localhost:4001/api/mvp/executions/6935d6324b7d9cfa4040d8c6/approve
