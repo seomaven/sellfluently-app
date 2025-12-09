@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { api } from '../services/api';
+import SpeedReviewInterface from '../components/SpeedReviewInterface'; // <--- Import the new editor
 
 export default function ExecutionDashboard() {
   const [executions, setExecutions] = useState([]);
 
-  // Load data every 2 seconds (so you see updates live!)
+  // Poll for updates every 2 seconds
   useEffect(() => {
     fetchExecutions();
     const interval = setInterval(fetchExecutions, 2000);
@@ -21,60 +22,59 @@ export default function ExecutionDashboard() {
   };
 
   const handleApprove = async (id) => {
+    // In a real app, we would save the edited data here first.
+    // For now, we just approve to move to the next step (Emailing).
     await api.approveExecution(id);
-    alert("✅ Approved! Workflow resuming...");
-    fetchExecutions(); // Refresh immediately
+    alert("✅ Listing Approved! Sending to integration...");
+    fetchExecutions(); 
   };
 
   return (
-    <div style={{ padding: '20px', maxWidth: '900px', margin: '0 auto' }}>
-      <h1>📊 Mission Control</h1>
+    <div style={{ padding: '20px', maxWidth: '1200px', margin: '0 auto' }}>
+      <h1>📊 Listing Pipeline</h1>
       
-      {executions.length === 0 && <p>No active missions.</p>}
+      {executions.length === 0 && <p>No active listings. Go create one!</p>}
 
       {executions.map(ex => (
         <div key={ex._id} style={{ 
           border: '1px solid #ccc', 
-          marginBottom: '15px', 
-          padding: '15px', 
+          marginBottom: '20px', 
           borderRadius: '8px',
-          backgroundColor: ex.status === 'paused_for_review' ? '#fff3cd' : 'white'
+          overflow: 'hidden',
+          boxShadow: '0 2px 5px rgba(0,0,0,0.05)'
         }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <h3>{ex.workflowId?.name || 'Unknown Workflow'}</h3>
-            <span style={{ 
-              fontWeight: 'bold', 
-              color: ex.status === 'completed' ? 'green' : ex.status === 'paused_for_review' ? 'orange' : 'blue' 
-            }}>
-              {ex.status.toUpperCase().replace(/_/g, ' ')}
-            </span>
+          {/* Header */}
+          <div style={{ 
+            padding: '15px', 
+            background: ex.status === 'paused_for_review' ? '#fff3cd' : '#f8f9fa',
+            borderBottom: '1px solid #eee',
+            display: 'flex', 
+            justifyContent: 'space-between',
+            alignItems: 'center'
+          }}>
+            <div>
+              <h3 style={{ margin: 0 }}>{ex.workflowId?.name || 'Unknown Listing'}</h3>
+              <small>Status: <b style={{ color: ex.status === 'completed' ? 'green' : ex.status === 'paused_for_review' ? '#b45309' : 'blue' }}>
+                {ex.status.toUpperCase().replace(/_/g, ' ')}
+              </b></small>
+            </div>
           </div>
 
-          <p><strong>Step:</strong> {ex.currentStepIndex + 1}</p>
-          
-          {/* LOGS SECTION */}
-          <div style={{ background: '#f5f5f5', padding: '10px', fontSize: '0.9em', maxHeight: '100px', overflowY: 'auto' }}>
-            {ex.logs.map((log, i) => (
-              <div key={i}>🕒 {new Date(log.timestamp).toLocaleTimeString()}: {log.message}</div>
-            ))}
-          </div>
-
-          {/* APPROVE BUTTON (Only shows if paused) */}
-          {ex.status === 'paused_for_review' && (
-            <button 
-              onClick={() => handleApprove(ex._id)}
-              style={{ 
-                marginTop: '10px', 
-                background: '#ffc107', 
-                color: 'black', 
-                border: 'none', 
-                padding: '10px 20px', 
-                cursor: 'pointer', 
-                fontWeight: 'bold' 
-              }}
-            >
-              ✋ Review & Approve
-            </button>
+          {/* --- THE SPEED REVIEW INTERFACE --- */}
+          {/* If paused, show the full editor. If not, just show logs. */}
+          {ex.status === 'paused_for_review' ? (
+            <div style={{ padding: '0' }}>
+              <SpeedReviewInterface execution={ex} onApprove={handleApprove} />
+            </div>
+          ) : (
+            // Standard Log View for running/completed tasks
+            <div style={{ padding: '15px', maxHeight: '150px', overflowY: 'auto', background: 'white' }}>
+              {ex.logs.map((log, i) => (
+                <div key={i} style={{ marginBottom: '5px', fontSize: '14px', fontFamily: 'monospace' }}>
+                  <span style={{ color: '#888' }}>{new Date(log.timestamp).toLocaleTimeString()}:</span> {log.message}
+                </div>
+              ))}
+            </div>
           )}
         </div>
       ))}
